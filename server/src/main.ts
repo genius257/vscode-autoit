@@ -18,49 +18,11 @@ const connection = createConnection(messageReader, messageWriter);
 // connection.onDidChangeTextDocument((params: DidChangeTextDocumentParams) => console.log(params.contentChanges));
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 connection.onInitialize((params: InitializeParams): InitializeResult => {
-    const capabilities: ServerCapabilities = {
-        completionProvider: {
-            resolveProvider: false,
-            triggerCharacters: [
-                '$',
-                '.',
-                '@',
-            ],
-            workDoneProgress: false,
-        },
-        definitionProvider: {
-            workDoneProgress: false,
-        },
-        documentHighlightProvider: {
-            workDoneProgress: false,
-        },
-        documentLinkProvider: {
-            resolveProvider: false,
-            workDoneProgress: false,
-        },
-        hoverProvider: {
-            workDoneProgress: false,
-        },
-        documentSymbolProvider: {
-            workDoneProgress: false,
-        },
-        referencesProvider: {
-            workDoneProgress: false,
-        },
-        signatureHelpProvider: {
-            triggerCharacters: [
-                '(',
-                ',',
-            ],
-            retriggerCharacters: [','],
-            workDoneProgress: false,
-        },
-        codeLensProvider: {
-            resolveProvider: true,
-            workDoneProgress: false,
-        },
-        textDocumentSync: TextDocumentSyncKind.Incremental,
-    };
+    const capabilities: ServerCapabilities = providers.reduce<ServerCapabilities>((capabilities, provider) => {
+        const [key, options] = provider.getCapabilities();
+
+        return Object.assign(capabilities, { [key]: options });
+    }, { textDocumentSync: TextDocumentSyncKind.Incremental });
 
     return { capabilities };
 });

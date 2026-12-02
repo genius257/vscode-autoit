@@ -3,12 +3,21 @@ import { Connection, Disposable, Hover, HoverParams, MarkupContent, MarkupKind }
 import { locationRangeToRange, locationToPosition } from '../autoit/PositionHelper';
 import Symbol, { type Node as SymbolNode } from '../autoit/Symbol';
 import nativeSuggestions from '../autoit/internal';
-import BaseProvider from './BaseProvider';
+import BaseProvider, { CapabilityEntry } from './BaseProvider';
 import { AstArrayToStringArray, AstToString } from '../autoit/Parser';
 import { getScopeLabel } from '../autoit/DeclarationScope';
 import buildSignatureLabel from '@utils/signatureParams';
 
 export class HoverProvider extends BaseProvider {
+    public static override getCapabilities(): CapabilityEntry {
+        return [
+            'hoverProvider',
+            {
+                workDoneProgress: false,
+            },
+        ];
+    }
+
     public override register(connection: Connection): Disposable {
         return connection.onHover(this.getHover.bind(this));
     }

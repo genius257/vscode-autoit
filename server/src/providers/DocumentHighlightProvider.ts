@@ -1,9 +1,18 @@
 import { Connection, Disposable, DocumentHighlight, DocumentHighlightParams } from 'vscode-languageserver';
-import BaseProvider from './BaseProvider';
+import BaseProvider, { CapabilityEntry } from './BaseProvider';
 import Symbol, { type Node as SymbolNode } from '../autoit/Symbol';
 import { locationRangeToRange } from '../autoit/PositionHelper';
 
 export class DocumentHighlightProvider extends BaseProvider {
+    public static override getCapabilities(): CapabilityEntry {
+        return [
+            'documentHighlightProvider',
+            {
+                workDoneProgress: false,
+            },
+        ];
+    }
+
     public override register(connection: Connection): Disposable {
         return connection.onDocumentHighlight(this.getDocumentHighlight.bind(this));
     }

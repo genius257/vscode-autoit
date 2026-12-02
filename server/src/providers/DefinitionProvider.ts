@@ -1,9 +1,18 @@
 import { Connection, Definition, DefinitionParams, Disposable, LocationLink } from 'vscode-languageserver';
-import BaseProvider from './BaseProvider';
+import BaseProvider, { CapabilityEntry } from './BaseProvider';
 import Symbol, { type Node as SymbolNode } from '../autoit/Symbol';
 import { locationRangeToRange } from '../autoit/PositionHelper';
 
 export class DefinitionProvider extends BaseProvider {
+    public static override getCapabilities(): CapabilityEntry {
+        return [
+            'definitionProvider',
+            {
+                workDoneProgress: false,
+            },
+        ];
+    }
+
     public override register(connection: Connection): Disposable {
         return connection.onDefinition(this.getDefinition.bind(this));
     }

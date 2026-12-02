@@ -9,7 +9,7 @@ import { isPositionWithinLocationRange } from '../autoit/PositionHelper';
 import nativeSuggestions from '../autoit/internal';
 import { getScopeLabel } from '../autoit/DeclarationScope';
 import buildSignatureLabel from '../utils/signatureParams';
-import BaseProvider from './BaseProvider';
+import BaseProvider, { CapabilityEntry } from './BaseProvider';
 
 const nativeCompletionItems: CompletionItem[] = Object.entries(nativeSuggestions)
     .map(([, nativeSuggestion]) => ({
@@ -57,7 +57,20 @@ function isFuzzyMatch(prefix: string, label: string): boolean {
 }
 
 export class CompletionItemProvider extends BaseProvider {
-    protected nativeSuggestions;
+    public static override getCapabilities(): CapabilityEntry {
+        return [
+            'completionProvider',
+            {
+                resolveProvider: false,
+                triggerCharacters: [
+                    '$',
+                    '.',
+                    '@',
+                ],
+                workDoneProgress: false,
+            },
+        ];
+    }
 
     public override register(connection: Connection): Disposable {
         return connection.onCompletion(this.resolveCompletionItems.bind(this));

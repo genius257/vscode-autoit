@@ -1,9 +1,19 @@
 import { CodeLens, CodeLensParams, Connection, Disposable, Location } from 'vscode-languageserver';
-import BaseProvider from './BaseProvider';
+import BaseProvider, { CapabilityEntry } from './BaseProvider';
 import { locationRangeToRange } from '../autoit/PositionHelper';
 import Symbol, { type Node as SymbolNode } from '../autoit/Symbol';
 
 export class CodeLensProvider extends BaseProvider {
+    public static override getCapabilities(): CapabilityEntry {
+        return [
+            'codeLensProvider',
+            {
+                resolveProvider: true,
+                workDoneProgress: false,
+            },
+        ];
+    }
+
     public override register(connection: Connection): Disposable {
         const disposables: Disposable[] = [
             connection.onCodeLens(this.getCodeLens.bind(this)),

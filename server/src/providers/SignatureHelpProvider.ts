@@ -6,7 +6,7 @@ import * as Parser from '../autoit/Parser';
 import Script, { Node, NodeFilterAction } from '../autoit/Script';
 import AstWalker from '../autoit/AstWalker';
 import Symbol from '../autoit/Symbol';
-import BaseProvider from './BaseProvider';
+import BaseProvider, { CapabilityEntry } from './BaseProvider';
 
 type WhereAstTypeEquals<T extends { type: string }, S extends string> =
     T extends { type: S } ? T : never;
@@ -20,6 +20,20 @@ export class SignatureHelpProvider extends BaseProvider {
     protected callExpression: CallExpressionNode | null = null;
 
     protected cache: CachedSignatureHelpState | undefined;
+
+    public static override getCapabilities(): CapabilityEntry {
+        return [
+            'signatureHelpProvider',
+            {
+                triggerCharacters: [
+                    '(',
+                    ',',
+                ],
+                retriggerCharacters: [','],
+                workDoneProgress: false,
+            },
+        ];
+    }
 
     public override register(connection: Connection): Disposable {
         return connection.onSignatureHelp(this.resolveSignatureHelp.bind(this));

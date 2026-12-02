@@ -1,8 +1,17 @@
 import { Connection, Disposable, DocumentSymbol, DocumentSymbolParams, SymbolInformation, SymbolKind } from 'vscode-languageserver';
-import BaseProvider from './BaseProvider';
+import BaseProvider, { CapabilityEntry } from './BaseProvider';
 import { isLocationRangeWithinLocationRange, locationRangeToRange } from '../autoit/PositionHelper';
 
 export class DocumentSymbolProvider extends BaseProvider {
+    public static override getCapabilities(): CapabilityEntry {
+        return [
+            'documentSymbolProvider',
+            {
+                workDoneProgress: false,
+            },
+        ];
+    }
+
     public override register(connection: Connection): Disposable {
         return connection.onDocumentSymbol(this.getDocumentSymbol.bind(this));
     }

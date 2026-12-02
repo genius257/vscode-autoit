@@ -1,9 +1,18 @@
 import { Connection, Disposable, Location, ReferenceParams } from 'vscode-languageserver';
-import BaseProvider from './BaseProvider';
+import BaseProvider, { CapabilityEntry } from './BaseProvider';
 import Symbol, { type Node as SymbolNode } from '../autoit/Symbol';
 import { locationRangeToRange } from '../autoit/PositionHelper';
 
 export class ReferencesProvider extends BaseProvider {
+    public static override getCapabilities(): CapabilityEntry {
+        return [
+            'referencesProvider',
+            {
+                workDoneProgress: false,
+            },
+        ];
+    }
+
     public override register(connection: Connection): Disposable {
         return connection.onReferences(this.getReferences.bind(this));
     }

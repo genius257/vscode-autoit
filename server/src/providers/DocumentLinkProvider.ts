@@ -1,9 +1,19 @@
 import { Connection, Disposable, DocumentLink, DocumentLinkParams, Range } from 'vscode-languageserver';
-import BaseProvider from './BaseProvider';
+import BaseProvider, { CapabilityEntry } from './BaseProvider';
 import { AutoIt3 } from 'autoit3-pegjs';
 import { URI } from 'vscode-uri';
 
 export class DocumentLinkProvider extends BaseProvider {
+    public static override getCapabilities(): CapabilityEntry {
+        return [
+            'documentLinkProvider',
+            {
+                resolveProvider: false,
+                workDoneProgress: false,
+            },
+        ];
+    }
+
     public override register(connection: Connection): Disposable {
         return connection.onDocumentLinks(this.getDocumentLinks.bind(this));
     }
