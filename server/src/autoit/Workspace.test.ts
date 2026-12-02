@@ -1273,6 +1273,7 @@ test('openTextDocument reuses an in-flight preload read instead of parsing twice
     workspace.handleFileChangedOrCreated(uri.toString());
 
     // An include resolution racing the same file piggybacks on the pending read
+    /** @ts-expect-error protected method access for test */
     const includePromise = workspace.openTextDocument(uri);
 
     resolveRead('Global $x = 1');
@@ -1314,6 +1315,7 @@ test('openTextDocument returns null when the pending read produces no text', asy
     // Start a preload-style read of the file
     workspace.handleFileChangedOrCreated(uri.toString());
 
+    /** @ts-expect-error protected method access for test */
     const includePromise = workspace.openTextDocument(uri);
 
     resolveRead(null);
