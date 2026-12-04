@@ -401,12 +401,16 @@ export default class Script {
                                     variableScope.getSymbol(Symbol.getNodeName(declaration.id))?.addDocblock(declaration.id, x);
                                 }
                             }
+
+                            if (declaration.init !== null) {
+                                processNode(declaration.init);
+                            }
                         });
                     }
 
                     relatedComments = null;
 
-                    return NodeFilterAction.Skip;
+                    return NodeFilterAction.SkipAndStopPropagation;
                 case 'VariableIdentifier':
                     if (scope.parent === null || scope.getSymbol(Symbol.getNodeName(node))?.getDeclarations().size) {
                         scope.addReference(node);
