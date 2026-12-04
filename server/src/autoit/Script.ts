@@ -404,6 +404,8 @@ export default class Script {
                         });
                     }
 
+                    relatedComments = null;
+
                     return NodeFilterAction.Skip;
                 case 'VariableIdentifier':
                     if (scope.parent === null || scope.getSymbol(Symbol.getNodeName(node))?.getDeclarations().size) {
