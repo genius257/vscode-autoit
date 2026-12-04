@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - CodeLens showing reference count for variable and function declarations
+- Support for workspace-wide symbol rename
 
 ## [1.10.1] - 2026-11-15
 
