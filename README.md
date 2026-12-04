@@ -14,6 +14,7 @@ Syntax highlighting for AutoIt3, with partial IntelliSense.
   * Function signature help
   * Go to definition / peek, showing all matching declarations across scopes and included files (toggleable)
   * Find all references
+  * Rename symbol, updating declarations, assignments and references across the current file and included files
   * Document highlight
   * Document symbols
 * Diagnostics for syntax errors, unresolvable `#include` statements and syntax errors inside `Execute` string literals
