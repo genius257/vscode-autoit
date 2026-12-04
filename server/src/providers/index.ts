@@ -7,6 +7,7 @@ import { DocumentLinkProvider } from './DocumentLinkProvider';
 import { DocumentSymbolProvider } from './DocumentSymbolProvider';
 import { HoverProvider } from './HoverProvider';
 import { ReferencesProvider } from './ReferencesProvider';
+import { RenameProvider } from './RenameProvider';
 import { SignatureHelpProvider } from './SignatureHelpProvider';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -21,5 +22,6 @@ export default [
     DocumentSymbolProvider,
     HoverProvider,
     ReferencesProvider,
+    RenameProvider,
     SignatureHelpProvider,
 ] as const satisfies Constructor<BaseProvider>[];
