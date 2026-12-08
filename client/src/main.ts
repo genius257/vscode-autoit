@@ -33,6 +33,7 @@ export function activate(context: ExtensionContext) {
         { language: 'au3', scheme: 'autoit3doc' },
         { language: 'au3', scheme: 'vscode-vfs' },
         { language: 'au3', scheme: 'vscode-test-web' },
+        { language: 'au3', scheme: 'vscode-remote' },
     ];
 
     // Options to control the language client
