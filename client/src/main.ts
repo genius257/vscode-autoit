@@ -27,7 +27,11 @@ export function activate(context: ExtensionContext) {
      * all except the code to create the language client in not browser specific
      * and couuld be shared with a regular (Node) extension
      */
-    const documentSelector: DocumentSelector | string = [{ language: 'au3' }];
+    const documentSelector: DocumentSelector | string = [
+        { language: 'au3', scheme: 'file' },
+        { language: 'au3', scheme: 'untitled' },
+        { language: 'au3', scheme: 'autoit3doc' },
+    ];
 
     // Options to control the language client
     const clientOptions: LanguageClientOptions = {
