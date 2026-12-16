@@ -490,3 +490,18 @@ describe('Batched updates', function () {
         expect(script.getText()).toBe('Local $a = 1');
     });
 });
+
+describe('Calls analyzed for a string argument', function () {
+    test.each([
+        'Assign',
+        'Call',
+        'Eval',
+        'Execute',
+        'IsDeclared',
+    ])('%s() without arguments is analyzed without throwing', function (callee) {
+        const script = new Script(`${callee}()\n`, URI.file('/no-arguments.au3'));
+
+        expect(script.hasSyntaxErrors()).toBe(false);
+        expect(script.getProgram()?.body).toHaveLength(1);
+    });
+});
