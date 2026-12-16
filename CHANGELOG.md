@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CodeLens showing reference count for variable and function declarations
 - Support for workspace-wide symbol rename
 
+### Changed
+
+- extension document selector was narrowed to specific schemes, before all matched
+
 ## [1.10.1] - 2026-11-15
 
 ### Changed
