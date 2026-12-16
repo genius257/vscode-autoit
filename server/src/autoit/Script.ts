@@ -430,7 +430,8 @@ export default class Script {
                                     {
                                         const arg0 = node.arguments[0];
 
-                                        if (arg0.type !== 'Literal') {
+                                        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- autoit3-pegjs types the first argument as always defined, but it is undefined in calls without arguments
+                                        if (arg0?.type !== 'Literal') {
                                             break;
                                         }
 
@@ -485,7 +486,8 @@ export default class Script {
                                     {
                                         const arg0 = node.arguments[0];
 
-                                        if (arg0.type !== 'Literal') {
+                                        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- autoit3-pegjs types the first argument as always defined, but it is undefined in calls without arguments
+                                        if (arg0?.type !== 'Literal') {
                                             break;
                                         }
 
@@ -508,7 +510,8 @@ export default class Script {
                                     {
                                         const arg0 = node.arguments[0];
 
-                                        if (arg0.type !== 'Literal') {
+                                        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- autoit3-pegjs types the first argument as always defined, but it is undefined in calls without arguments
+                                        if (arg0?.type !== 'Literal') {
                                             break;
                                         }
 
