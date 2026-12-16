@@ -364,7 +364,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AutoIt2 syntax highlighting
 
 [Unreleased]: https://github.com/genius257/vscode-autoit/compare/1.11.0...HEAD
-[1.11.1]: https://github.com/genius257/vscode-autoit/compare/1.10.1...1.11.0
+[1.11.0]: https://github.com/genius257/vscode-autoit/compare/1.10.1...1.11.0
 [1.10.1]: https://github.com/genius257/vscode-autoit/compare/1.10.0...1.10.1
 [1.10.0]: https://github.com/genius257/vscode-autoit/compare/1.9.11...1.10.0
 [1.9.0]: https://github.com/genius257/vscode-autoit/compare/1.8.11...1.9.0
