@@ -1480,3 +1480,38 @@ test('scheduleCodeLensRefresh sends workspace/codeLens/refresh after updates', a
         vi.useRealTimers();
     }
 });
+
+test('resolves a local include of a non-file script when the include is already loaded', async () => {
+    const sendRequest = vi.fn(() => Promise.resolve<string | null>(null));
+    const { workspace } = createFileEventWorkspace(sendRequest as unknown as Connection['sendRequest']);
+
+    const includeUri = 'vscode-vfs://github/owner/repo/include.au3';
+
+    workspace.createOrUpdate(includeUri, 'Func IncludedFunction()\nEndFunc\n');
+
+    const mainScript = workspace.createOrUpdate('vscode-vfs://github/owner/repo/main.au3', '#include "include.au3"\nIncludedFunction()\n');
+
+    // Allow the include resolution to settle
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(mainScript.getIncludes()[0]?.uri).toBe(includeUri);
+    expect(mainScript.getDiagnostics().filter((diagnostic) => diagnostic.message.startsWith('Could not resolve include'))).toHaveLength(0);
+    expect(sendRequest).not.toHaveBeenCalledWith('fs/readFile', includeUri);
+});
+
+test('reads a local include of a non-file script through the client', async () => {
+    const includeUri = 'vscode-vfs://github/owner/repo/include.au3';
+
+    const sendRequest = vi.fn((_method: string, uri: string) => Promise.resolve(uri === includeUri ? 'Func IncludedFunction()\nEndFunc\n' : null));
+    const { workspace } = createFileEventWorkspace(sendRequest as unknown as Connection['sendRequest']);
+
+    const mainScript = workspace.createOrUpdate('vscode-vfs://github/owner/repo/main.au3', '#include "include.au3"\nIncludedFunction()\n');
+
+    // Allow the include read and resolution to settle
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(sendRequest).toHaveBeenCalledWith('fs/readFile', includeUri);
+    expect(workspace.get(includeUri)).toBeDefined();
+    expect(mainScript.getIncludes()[0]?.uri).toBe(includeUri);
+    expect(mainScript.getDiagnostics().filter((diagnostic) => diagnostic.message.startsWith('Could not resolve include'))).toHaveLength(0);
+});

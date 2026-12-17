@@ -864,10 +864,6 @@ export class Workspace {
     }
 
     protected openTextDocument(uri: URI): IncludePromise {
-        if (uri.scheme !== 'file') {
-            return Promise.resolve(null);
-        }
-
         if (this.exists(uri)) {
             return Promise.resolve({ uri: uri, text: null });
         }
