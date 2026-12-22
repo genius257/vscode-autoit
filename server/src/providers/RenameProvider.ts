@@ -1,4 +1,5 @@
-import { Connection, Disposable, PrepareRenameParams, Range, RenameParams, WorkspaceEdit } from 'vscode-languageserver';
+import { Connection, Disposable, LSPErrorCodes, PrepareRenameParams, Range, RenameParams, ResponseError, WorkspaceEdit } from 'vscode-languageserver';
+import { URI, Utils } from 'vscode-uri';
 import BaseProvider, { CapabilityEntry } from './BaseProvider';
 import Symbol, { Node } from '../autoit/Symbol';
 import { locationRangeToRange } from '../autoit/PositionHelper';
@@ -39,6 +40,10 @@ export class RenameProvider extends BaseProvider {
             return null;
         }
 
+        if (script.hasSyntaxErrors()) {
+            throw this.createSyntaxErrorResponse(params.textDocument.uri);
+        }
+
         const nodesAt = script.getNodesAt(params.position);
         const identifierAtPos = nodesAt.reverse().find((node): node is Exclude<Node, AutoIt3.Macro> => node.type === 'Identifier' || node.type === 'VariableIdentifier' || node.type === 'SyntheticIdentifier' || node.type === 'SyntheticVariableIdentifier');
 
@@ -58,6 +63,8 @@ export class RenameProvider extends BaseProvider {
             return null;
         }
 
+        this.assertOccurrencesParse(symbol);
+
         return {
             range: locationRangeToRange(identifierAtPos.location),
             placeholder: identifierAtPos.name,
@@ -69,6 +76,10 @@ export class RenameProvider extends BaseProvider {
 
         if (script === undefined) {
             return null;
+        }
+
+        if (script.hasSyntaxErrors()) {
+            throw this.createSyntaxErrorResponse(params.textDocument.uri);
         }
 
         const nodesAt = script.getNodesAt(params.position);
@@ -85,6 +96,8 @@ export class RenameProvider extends BaseProvider {
         if (symbol === undefined) {
             return null;
         }
+
+        this.assertOccurrencesParse(symbol);
 
         const workspaceEdit: WorkspaceEdit = {
             changes: {},
@@ -125,5 +138,40 @@ export class RenameProvider extends BaseProvider {
         });
 
         return workspaceEdit;
+    }
+
+    /**
+     * Throws when any file holding an occurrence of the symbol fails to parse.
+     * The occurrences come from that file's last valid AST, so their locations may no longer match the text.
+     */
+    protected assertOccurrencesParse(symbol: Symbol): void {
+        const failingUris = new Set<string>();
+
+        for (const nodes of [
+            symbol.getDeclarations(),
+            symbol.getAssignments(),
+            symbol.getReferences(),
+        ]) {
+            for (const node of nodes) {
+                const uri = node.location.source.toString();
+
+                if (this.workspace.get(uri)?.hasSyntaxErrors() === true) {
+                    failingUris.add(uri);
+                }
+            }
+        }
+
+        if (failingUris.size > 0) {
+            throw this.createSyntaxErrorResponse(...failingUris);
+        }
+    }
+
+    protected createSyntaxErrorResponse(...uris: string[]): ResponseError {
+        const names = uris.map((uri) => Utils.basename(URI.parse(uri)));
+
+        return new ResponseError(
+            LSPErrorCodes.RequestFailed,
+            `Cannot rename while ${names.join(', ')} ${names.length === 1 ? 'has' : 'have'} syntax errors. Fix them and try again.`,
+        );
     }
 }
