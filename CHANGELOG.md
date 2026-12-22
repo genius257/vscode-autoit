@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Rename is now refused while a file it would change has syntax errors, instead of producing corrupted edits
+- UDF function headers (`; #FUNCTION# ===`) are shown in hover and completion again, which stopped working in 1.9.0
 
 ## [1.11.0] - 2026-12-04
 

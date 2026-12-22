@@ -490,3 +490,59 @@ describe('Batched updates', function () {
         expect(script.getText()).toBe('Local $a = 1');
     });
 });
+
+describe('UDF headers', function () {
+    const header = (name: string, remarks: string[] = []): string => [
+        '; #FUNCTION# ====================================================================================================================',
+        `; Name ..........: ${name}`,
+        `; Description ...: Does ${name} things`,
+        '; Parameters ....: None',
+        ...remarks,
+        '; ===============================================================================================================================',
+    ].join('\n');
+
+    const getSymbol = (script: Script, name: string) => script.getScope().getSymbol(name.toLowerCase() as SymbolKey);
+
+    const getDocblockSummaries = (script: Script, name: string): string[] => {
+        const docblocks = getSymbol(script, name)?.getDocblocks();
+
+        return [...docblocks?.values() ?? []].map((docblock) => docblock.summary.toString());
+    };
+
+    test('a header above a function becomes its docblock', function () {
+        const script = new Script(`${header('Foo', ['; Remarks .......: Only on Tuesdays'])}
+Func Foo()
+EndFunc
+`, URI.file('/udf-header.au3'));
+
+        const docblockMap = getSymbol(script, 'Foo')?.getDocblocks();
+        const docblocks = Array.from(docblockMap?.values() ?? []);
+
+        expect(docblocks).toHaveLength(1);
+        expect(docblocks[0]?.summary.toString()).toBe('Does Foo things');
+        expect(docblocks[0]?.description.toString()).toBe('Only on Tuesdays');
+    });
+
+    test('a comment at the end of a function body does not break the next header', function () {
+        const script = new Script(`${header('A')}
+Func A()
+    ; trailing note
+EndFunc
+${header('B')}
+Func B()
+EndFunc
+`, URI.file('/udf-header-trailing-comment.au3'));
+
+        expect(getDocblockSummaries(script, 'A')).toEqual(['Does A things']);
+        expect(getDocblockSummaries(script, 'B')).toEqual(['Does B things']);
+    });
+
+    test('a header with a remark line starting with a macro does not break the analysis', function () {
+        const script = new Script(`${header('Foo', ['; Remarks .......: First line', ';                  @error, @extended set on failure'])}
+Func Foo()
+EndFunc
+`, URI.file('/udf-header-macro-remark.au3'));
+
+        expect(getSymbol(script, 'Foo')?.getDeclarations().size).toBe(1);
+    });
+});

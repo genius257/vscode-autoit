@@ -228,3 +228,32 @@ test('inline tag', () => {
     expect(x.description.render()).toBe('Description <https://www.example.com>.\nNext line [link text](https://www.example.com).');
     expect(x.description.toString()).toBe('Description <https://www.example.com>.\nNext line [link text](https://www.example.com).');
 });
+
+const parseSingleLineComments = (source: string): AutoIt3.SingleLineComment[] => parser.parse(source).body.filter((element): element is AutoIt3.SingleLineComment => element.type === 'SingleLineComment');
+
+test('createFromLegacySingleLineComments returns null for a header without keys', () => {
+    const comments = parseSingleLineComments('; #FUNCTION# ====\n; ====');
+
+    expect(DocBlockFactory.createInstance().createFromLegacyComments(comments)).toBeNull();
+});
+
+test('createFromLegacySingleLineComments rejects a long header that does not match without backtracking', () => {
+    const lines = ['; #FUNCTION# ===='];
+
+    for (let i = 0; i < 24; i++) {
+        lines.push(`; Key${i} ......: value ${i}`);
+    }
+
+    // The comment after the closing line keeps the header from matching
+    lines.push('; ====', '; trailing note');
+
+    const comments = parseSingleLineComments(lines.join('\n'));
+    const factory = DocBlockFactory.createInstance();
+
+    const start = performance.now();
+
+    expect(factory.createFromLegacyComments(comments)).toBeNull();
+
+    // A backtracking regex doubles the time with each key line, so 24 key lines would take seconds
+    expect(performance.now() - start).toBeLessThan(100);
+});

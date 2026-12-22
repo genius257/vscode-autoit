@@ -83,14 +83,19 @@ export default class DocBlockFactory {
 
         const docBlock = comments.map((comment) => comment.body).join('\n');
 
-        if (!/^[ \t]* #\w+# =*\n([ \t]* \w+[ \t]?\.*:([^\n]*\n([ \t]*(?!\w+[ \t]?\.*:).*\n)*|\n))*[ \t]* =*$/.test(docBlock)) {
+        /*
+         * A line is either a key line ("Name ....: value") or a continuation line, never both.
+         * If a key line could also match as a continuation line, a header that fails to match
+         * would backtrack through every combination, doubling the time with each key line.
+         */
+        if (!/^[ \t]* #\w+# =*\n([ \t]* \w+[ \t]?\.*:[^\n]*\n((?![ \t]* \w+[ \t]?\.*:)[^\n]*\n)*)*[ \t]* =*$/.test(docBlock)) {
             return null;
         }
 
         const docBlockItems = [...docBlock.matchAll(/^[ \t]* ([\w ]+)[ \t]?\.*:([^\n]*\n(?:(?![ \t]*[\w ]+[ \t]?\.*:|[ \t]*=+[ \t]*$)[^\n]*\n)*)/gm)];
 
         if (docBlockItems.length === 0) {
-            throw new Error('Failed to split UDF header elements! RegEx failed!');
+            return null;
         }
 
         const dockBlockdata: Record<string, string> = (docBlockItems as (RegExpExecArray & { '1': string, '2': string })[]).reduce(
@@ -109,17 +114,22 @@ export default class DocBlockFactory {
             return null;
         }
 
-        if (description === '') {
-            return this.create(`# ${summary}`);
-        }
+        try {
+            if (description === '') {
+                return this.create(`# ${summary}`);
+            }
 
-        return this.create(
-            `
+            return this.create(
+                `
 # ${summary}
 #
 # ${description}
 `,
-        );
+            );
+        } catch {
+            // Header text is free-form prose: failing to parse it should cost the docs, not the analysis of the whole file
+            return null;
+        }
     }
 
     public createFromMultilineComment(
