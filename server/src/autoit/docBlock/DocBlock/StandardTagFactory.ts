@@ -123,7 +123,9 @@ export default class StandardTagFactory implements TagFactory {
     }
 
     private extractTagParts(tagLine: string): [string, string, string] {
-        const matches = new RegExp(`^@(${StandardTagFactory.REGEX_TAGNAME})((?:[\\s\\(\\{])\\s*([^\\s].*)|$)`, 'us').exec(tagLine);
+        // AutoIt prose often starts a line with a macro, like "@error, ...": when the strict split fails, split at the first whitespace, so the line becomes an invalid tag instead of failing the docblock
+        const matches = new RegExp(`^@(${StandardTagFactory.REGEX_TAGNAME})((?:[\\s\\(\\{])\\s*([^\\s].*)|$)`, 'us').exec(tagLine) ??
+            /^@(\S*)(\s*(.*))$/us.exec(tagLine);
 
         if (matches === null) {
             throw new Error(`The tag "${tagLine}" does not seem to be wellformed, please check it for errors`);

@@ -490,3 +490,18 @@ describe('Batched updates', function () {
         expect(script.getText()).toBe('Local $a = 1');
     });
 });
+
+test('a doc comment line starting with a macro does not break the analysis', function () {
+    const script = new Script(`#cs
+# Does foo things.
+# @error, @extended set on failure
+#ce
+Func Foo()
+EndFunc
+`, URI.file('/macro-doc-comment.au3'));
+
+    const symbol = script.getScope().getSymbol('foo' as SymbolKey);
+
+    expect(symbol?.getDeclarations().size).toBe(1);
+    expect(symbol?.getDocblocks().size).toBe(1);
+});
