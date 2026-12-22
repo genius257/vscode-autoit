@@ -3,6 +3,7 @@ import parser, { type AutoIt3 } from 'autoit3-pegjs';
 import DocBlockFactory from './DocBlockFactory';
 import Author from './DocBlock/Tags/Author';
 import Generic from './DocBlock/Tags/Generic';
+import InvalidTag from './DocBlock/Tags/InvalidTag';
 import FqsenResolver from './FqsenResolver';
 import StandardTagFactory from './DocBlock/StandardTagFactory';
 import MarkdownDescriptionFactory from './DocBlock/MarkdownDescriptionFactory';
@@ -227,4 +228,38 @@ test('inline tag', () => {
     expect(x.summary.toString()).toBe('Summary <https://www.example.com>.');
     expect(x.description.render()).toBe('Description <https://www.example.com>.\nNext line [link text](https://www.example.com).');
     expect(x.description.toString()).toBe('Description <https://www.example.com>.\nNext line [link text](https://www.example.com).');
+});
+
+const parseMultiLineComment = (source: string): AutoIt3.MultiLineComment => {
+    const comment = parser.parse(source).body.find((element): element is AutoIt3.MultiLineComment => element.type === 'MultiLineComment');
+
+    if (comment === undefined) {
+        throw new Error('Error generating MultiLineComment AST element');
+    }
+
+    return comment;
+};
+
+test.each([
+    '@error, @extended set on failure',
+    '@error.',
+    '@CRLF; appended',
+    '@ünïcode text',
+])('malformed tag line "%s" becomes an invalid tag', (tagLine) => {
+    const comment = parseMultiLineComment(`#cs\n# Summary.\n# ${tagLine}\n#ce`);
+
+    const x = DocBlockFactory.createInstance().createFromMultilineComment(comment);
+
+    expect(x.summary.toString()).toBe('Summary.');
+    expect(x.tags).toHaveLength(1);
+    expect(x.tags[0]).instanceOf(InvalidTag);
+    expect(x.tags[0]?.render()).toBe(tagLine);
+});
+
+test('malformed inline tag does not throw', () => {
+    const comment = parseMultiLineComment('#cs\n# Summary.\n# See {@ foo} for more\n#ce');
+
+    const x = DocBlockFactory.createInstance().createFromMultilineComment(comment);
+
+    expect(x.description.toString()).toBe('See {@ foo} for more');
 });
