@@ -319,13 +319,16 @@ export default class Script {
 
                     processFunctionNode(node);
 
+                    // Comments at the end of the function body are not related to what follows the function
+                    relatedComments = null;
+
                     return NodeFilterAction.SkipAndStopPropagation;
                 case 'SingleLineComment':
                     if (Array.isArray(relatedComments)) {
                         relatedComments.push(node);
+                    } else {
+                        relatedComments = [node];
                     }
-
-                    relatedComments = [node];
 
                     return NodeFilterAction.Skip;
                 case 'MultiLineComment':
