@@ -490,3 +490,36 @@ describe('Batched updates', function () {
         expect(script.getText()).toBe('Local $a = 1');
     });
 });
+
+describe('Execute() strings with escaped quotes', function () {
+    test.each([
+        { label: 'doubled double quotes', line: 'Execute("ConsoleWrite(""x"" & $foo)")', column: 31 },
+        { label: 'doubled single quotes', line: 'Execute(\'ConsoleWrite(\'\'x\'\' & $foo)\')', column: 31 },
+        { label: 'single quotes inside double quotes', line: 'Execute("ConsoleWrite(\'x\' & $foo)")', column: 29 },
+    ])('$label: a reference maps to its document position', function ({ line, column }) {
+        const script = new Script(`Local $foo = 1\n${line}\n`, URI.file('/execute-escaped-quotes.au3'));
+
+        const symbol = script.getScope().getSymbol('$foo' as SymbolKey);
+        const references = [...symbol?.getReferences() ?? []];
+
+        expect(references.map((reference) => reference.location.start)).toEqual([{ line: 2, column, offset: 15 + column - 1 }]);
+    });
+
+    test('getNodesAt finds a node after escaped quotes', function () {
+        const script = new Script('Local $foo = 1\nExecute("ConsoleWrite(""x"" & $foo)")\n', URI.file('/execute-escaped-quotes-lookup.au3'));
+
+        const variableNode = script.getNodesAt({ line: 1, character: 31 }).find((node) => node.type === 'VariableIdentifier');
+
+        expect(variableNode?.location.start.column).toBe(31);
+        expect(variableNode?.location.end.column).toBe(35);
+    });
+
+    test('a syntax error after escaped quotes is reported at its document position', function () {
+        const script = new Script('Execute("ConsoleWrite(""x"" & )")\n', URI.file('/execute-escaped-quotes-error.au3'));
+
+        const executeError = script.getDiagnostics().find((diagnostic) => diagnostic.message.startsWith('Syntax error:'));
+
+        // The ")" after "& "
+        expect(executeError?.range.start).toEqual({ line: 0, character: 30 });
+    });
+});

@@ -526,7 +526,7 @@ export default class Script {
                                          * builtin, which does not apply `grammarSource.offset()`, so a
                                          * post-parse remap is required.
                                          */
-                                        const stringContentStart = arg0.location.start.offset + 1; // skip opening quote
+                                        const mapOffset = this.createLiteralContentOffsetMapper(arg0);
                                         let ast: AutoIt3.Program;
 
                                         try {
@@ -535,7 +535,7 @@ export default class Script {
                                             if (Parser.isSyntaxError(e)) {
                                                 const location = structuredClone(e.location);
 
-                                                PositionHelper.remapLocations([location], stringContentStart, this.getText());
+                                                PositionHelper.remapLocations([location], mapOffset, this.getText());
 
                                                 this.addError({
                                                     message: `Syntax error: ${e.message}`,
@@ -548,7 +548,7 @@ export default class Script {
                                             break;
                                         }
 
-                                        PositionHelper.remapLocations(ast.body, stringContentStart, this.getText());
+                                        PositionHelper.remapLocations(ast.body, mapOffset, this.getText());
 
                                         AstWalker.filterNestedNodes(ast.body, processNode, []);
                                     }
@@ -995,7 +995,7 @@ export default class Script {
                         const arg0 = node.arguments[0];
 
                         if (arg0.type === 'Literal' && typeof arg0.value === 'string' && Parser.isPositionWithinLocation(line, column, arg0.location)) {
-                            const stringContentStart = arg0.location.start.offset + 1; // skip opening quote
+                            const mapOffset = this.createLiteralContentOffsetMapper(arg0);
                             let ast: AutoIt3.Program;
 
                             // A broken Execute() string should not break lookup for the rest of the document
@@ -1005,7 +1005,7 @@ export default class Script {
                                 break;
                             }
 
-                            PositionHelper.remapLocations(ast.body, stringContentStart, this.getText());
+                            PositionHelper.remapLocations(ast.body, mapOffset, this.getText());
 
                             for (const statement of ast.body) {
                                 this.getNestedNodesAt(statement, line, column, matches);
@@ -1825,6 +1825,23 @@ export default class Script {
             location: literal.location,
             node: literal,
         };
+    }
+
+    /**
+     * Creates a function that maps an offset in a string literal's value to its offset in the document.
+     * A quote in the value is written as a doubled quote in the document, so each one before the offset adds a character.
+     */
+    protected createLiteralContentOffsetMapper(literal: AutoIt3.Literal): (offset: number) => number {
+        const contentStart = literal.location.start.offset + 1; // skip opening quote
+        const quote = this.getText(literal.location).charAt(0);
+        const value = String(literal.value);
+        const escapedQuoteOffsets: number[] = [];
+
+        for (let offset = value.indexOf(quote); offset !== -1; offset = value.indexOf(quote, offset + 1)) {
+            escapedQuoteOffsets.push(offset);
+        }
+
+        return (offset) => contentStart + offset + escapedQuoteOffsets.filter((escapedQuoteOffset) => escapedQuoteOffset < offset).length;
     }
 
     /** @internal */

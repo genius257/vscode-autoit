@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Rename is now refused while a file it would change has syntax errors, instead of producing corrupted edits
+- Names inside `Execute()` strings are no longer off by one character for each escaped quote before them, which made rename corrupt the text
 
 ## [1.11.0] - 2026-12-04
 
