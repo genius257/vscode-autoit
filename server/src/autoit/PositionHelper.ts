@@ -72,14 +72,14 @@ export function offsetToLocation(offset: number, text: string): Location {
  * Recursively remaps all LocationRange objects within a parsed AST (or any
  * nested structure) onto the coordinates of an enclosing document.
  *
- * Locations are rewritten by translating their offsets by `offsetDelta` and
+ * Locations are rewritten by translating their offsets with `mapOffset` and
  * recomputing line/column from the enclosing document's text.
  *
  * @param node Structure to remap in place (typically a parsed AST body).
- * @param offsetDelta Absolute offset in the document where the parsed input begins.
+ * @param mapOffset Maps an offset in the parsed input to the absolute offset in the document.
  * @param text The enclosing document's text.
  */
-export function remapLocations(node: unknown, offsetDelta: number, text: string): void {
+export function remapLocations(node: unknown, mapOffset: (offset: number) => number, text: string): void {
     if (node === null || typeof node !== 'object') {
         return;
     }
@@ -96,18 +96,18 @@ export function remapLocations(node: unknown, offsetDelta: number, text: string)
             typeof end === 'object' && end !== null && typeof (end as { offset?: unknown }).offset === 'number'
         ) {
             (value as { start: Location, end: Location }).start = offsetToLocation(
-                offsetDelta + (start as { offset: number }).offset,
+                mapOffset((start as { offset: number }).offset),
                 text,
             );
             (value as { start: Location, end: Location }).end = offsetToLocation(
-                offsetDelta + (end as { offset: number }).offset,
+                mapOffset((end as { offset: number }).offset),
                 text,
             );
 
             continue;
         }
 
-        remapLocations(value, offsetDelta, text);
+        remapLocations(value, mapOffset, text);
     }
 }
 
