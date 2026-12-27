@@ -1,5 +1,5 @@
 import { expect, test, describe } from 'vitest';
-import { DiagnosticSeverity } from 'vscode-languageserver';
+import { DiagnosticSeverity, DiagnosticTag } from 'vscode-languageserver';
 import { URI } from 'vscode-uri';
 import Script from './Script';
 import type { SymbolKey } from './Scope';
@@ -488,5 +488,74 @@ describe('Batched updates', function () {
 
         expect(script.getRevision()).toBe(revisionBefore);
         expect(script.getText()).toBe('Local $a = 1');
+    });
+});
+
+describe('Case reachability', function () {
+    test.each([
+        { start: 'Select', first: '1 = 2', last: '1 = 1', end: 'EndSelect' },
+        { start: "Switch 'y'", first: "'x'", last: "'y'", end: 'EndSwitch' },
+    ])('marks the whole unreachable clause in $start', function ({ start, first, last, end }) {
+        const script = new Script(`${start}
+    Case ${first}
+        ConsoleWrite("A")
+    Case Else
+        ConsoleWrite("B")
+    Case ${last}
+        ConsoleWrite("C")
+${end}`);
+
+        expect(script.getDiagnostics()).toMatchObject([
+            {
+                severity: DiagnosticSeverity.Hint,
+                tags: [DiagnosticTag.Unnecessary],
+                range: { start: { line: 5, character: 4 }, end: { line: 7, character: 0 } },
+            },
+        ]);
+
+        script.update(`${start}
+    Case ${last}
+        ConsoleWrite("C")
+    Case Else
+        ConsoleWrite("B")
+${end}`);
+        expect(script.getDiagnostics()).toEqual([]);
+    });
+
+    test('only a reachable ContinueCase can reach the next clause', function () {
+        const script = new Script(`Select
+    Case Else
+        If @error Then ContinueCase
+    Case 1
+        ContinueCase
+    Case 2
+        ConsoleWrite("reachable")
+    Case 3
+        ContinueCase
+    Case 4
+        ConsoleWrite("unreachable")
+EndSelect`);
+
+        expect(script.getDiagnostics().map((d) => d.range.start.line)).toEqual([7, 9]);
+    });
+
+    test('a nested Switch handles its own ContinueCase without affecting the outer Select', function () {
+        const script = new Script(`Select
+    Case Else
+        Switch @error
+            Case Else
+                ContinueCase
+            Case 1
+                ConsoleWrite("reachable")
+            Case 2
+                ConsoleWrite("unreachable")
+        EndSwitch
+    Case True
+        ConsoleWrite("unreachable")
+EndSelect`);
+
+        const lines = script.getDiagnostics().map((d) => d.range.start.line);
+
+        expect(lines.sort((a, b) => a - b)).toEqual([7, 10]);
     });
 });
