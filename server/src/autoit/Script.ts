@@ -1,5 +1,5 @@
 import parser, { type AutoIt3, type LocationRange } from 'autoit3-pegjs';
-import { Diagnostic, DiagnosticSeverity, /* DiagnosticTag,*/ Position } from 'vscode-languageserver';
+import { Diagnostic, DiagnosticSeverity, DiagnosticTag, Position } from 'vscode-languageserver';
 import { URI } from 'vscode-uri';
 import * as Parser from './Parser';
 import { Workspace } from './Workspace';
@@ -368,6 +368,11 @@ export default class Script {
                     scope.addDeclaration(node.id);
 
                     return NodeFilterAction.Skip;
+                case 'SelectStatement':
+                case 'SwitchStatement':
+                    this.reportUnreachableCases(node.cases);
+
+                    break;
                 case 'ForStatement':
                     // node.body
                     break;
@@ -1782,6 +1787,44 @@ export default class Script {
     protected refreshProgram(): void {
         if (this.astWrapper.hasProgram()) {
             this.program = this.astWrapper.getProgram();
+        }
+    }
+
+    protected reportUnreachableCases(cases: AutoIt3.SelectCaseBlock | AutoIt3.SelectCaseBlockInWith | AutoIt3.CaseBlock | AutoIt3.CaseBlockInWith) {
+        // The parser represents Case Else as a SwitchCase with no tests in both constructs.
+        const elseIndex = cases.findIndex((clause: Node) => clause.type === 'SwitchCase' && clause.tests === null);
+
+        if (elseIndex === -1 || elseIndex === cases.length - 1) {
+            return;
+        }
+
+        let reachable = true;
+
+        for (const clause of cases.slice(elseIndex)) {
+            if (clause.type === 'SingleLineComment') {
+                continue;
+            }
+
+            if (!reachable) {
+                this.addHint({
+                    message: 'Unreachable Case after Case Else.',
+                    range: PositionHelper.locationRangeToRange(clause.location),
+                    tags: [DiagnosticTag.Unnecessary],
+                });
+
+                continue;
+            }
+
+            // Only ContinueCase in the current structure can enter the next clause after Case Else.
+            reachable = AstWalker.filterNestedNodes(clause.consequent, (node) => {
+                if (node.type === 'SelectStatement' || node.type === 'SwitchStatement') {
+                    return NodeFilterAction.SkipAndStopPropagation;
+                }
+
+                return node.type === 'ContinueCaseStatement'
+                    ? NodeFilterAction.StopAndSkip
+                    : NodeFilterAction.Skip;
+            }, []) === NodeFilterAction.Stop;
         }
     }
 
